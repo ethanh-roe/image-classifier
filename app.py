@@ -15,7 +15,6 @@ model.eval()
 preprocess = weights.transforms()
 labels = weights.meta["categories"]
 
-# Optional database: only used when DATABASE_UR is set (will do later)
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 def save_prediction(filename: str, label: str, probability: float) -> None:
