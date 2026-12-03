@@ -37,18 +37,47 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v5           # step: work out tags
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-          type=raw,value=latest
-          type=sha
+            type=raw,value=latest
+            type=sha
 
+      # 1. Build the image locally (not pushed yet) so it can be scanned
       - uses: docker/build-push-action@v6
         with:
-        context: .
-        push: true
-        tags: ${{ steps.meta.outputs.tags }}
-        labels: ${{ steps.meta.outputs.labels }}
-        cache-from: type=gha
-        cahce-to: tye=gha, mode=max
+          context: .
+          load: true
+          tags: app:scan
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 2. Fail the job on CRITICAL vulnerabilities
+      - name: Trivy scan (blocking - CRITICAL)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: app:scan
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+      # 3. Report HIGH vulnerabilities without failing the job (see notes)
+      - name: Trivy scan (report only - HIGH)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: app:scan
+          severity: HIGH
+          ignore-unfixed: true
+          exit-code: '0'
+          format: table
+
+      # 4. Push only if the scan passed (reuses the cache, so it's fast)
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
