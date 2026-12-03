@@ -21,7 +21,7 @@ jobs:
         run: pytest -v
   build:
     needs: test
-    if: gituhb.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
