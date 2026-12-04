@@ -17,7 +17,7 @@ labels = weights.meta["categories"]
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-def save_prediction(filename: str, label: str, probability: float) -> None:
+def save_prediction(filename: str | None, label: str, probability: float) -> None:
     if not DATABASE_URL:
         return
     import psycopg
@@ -43,8 +43,6 @@ def health():
 
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)):
-    if not file.filename:
-        raise HTTPException(status_code=400, detail="File must have a name")
     try:
         image = Image.open(io.BytesIO(await file.read())).convert("RGB")
     except Exception:
