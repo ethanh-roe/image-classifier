@@ -2,11 +2,17 @@ import io
 import os
 
 import torch
+from pathlib import Path
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from PIL import Image
 from torchvision.models import MobileNet_V3_Small_Weights, mobilenet_v3_small
 
+
 app = FastAPI(title="Image Classifier : v1")
+BASE_DIR = Path(__file__).resolve().parent
+app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 
 # Load a small pretrained model once at startup (weights download on first run)
 weights = MobileNet_V3_Small_Weights.DEFAULT
@@ -76,3 +82,7 @@ def history():
             for f, l, p, c in rows
         ]
     }
+
+@app.get("/")
+async def homepage():
+    return FileResponse(BASE_DIR / "static" / "index.html") 
