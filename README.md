@@ -3,6 +3,8 @@
 [![CI](https://github.com/ethanh-roe/image-classifier/actions/workflows/ci.yaml/badge.svg)](https://github.com/ethanh-roe/image-classifier/actions/workflows/ci.yaml)
 
 <!-- One sentence: what this is and what it's built with. Write it for a hiring manager skimming for 10 seconds. -->
+image-classifier classifies images via http requests and is built with python
+and docker.
 
 ## What it does
 
@@ -12,30 +14,155 @@
 - What's the model, and why a small one?
 - Where are predictions stored, and what happens when no database is configured?
 -->
+The endpoints are as follows:
+/predict: Classifies and image sent to /predict.
+/health: Prints status of torch database.
+/history: Prints history of images classified via /predict.
 
 ## How to run it
 
-### With Docker Compose
+### Prerequisites
 
-<!--
-- What does someone need installed first?
-- The exact commands to start everything, and to stop it again.
-- How to try it: the /docs page, or a curl example with a sample image.
-- Note that the database password here is a local-only development value.
--->
+- [Docker](https://docs.docker.com/get-started/get-docker/) with Docker Compose v2 (included in Docker Desktop)
+- Python 3.12, only if you want to run the tests outside Docker
 
-### Image from GHCR
+### With Docker Compose (app + PostgreSQL)
 
-<!--
-- How to pull and run the published image without cloning the repo.
-- Which tags exist (latest, sha-...) and when you'd pick each one.
--->
+This runs the app together with a PostgreSQL database, so `/history` keeps your past predictions.
+
+1. Clone the repo and create your local environment file:
+
+   ```bash
+   git clone https://github.com/ethanh-roe/image-classifier.git
+   cd image-classifier
+   cp .env.example .env
+   ```
+
+   Edit `.env` and set `POSTGRES_PASSWORD`. It's only used between the two local containers, and `.env` is ignored by git.
+
+2. Build and start everything in the background:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+   The first build downloads PyTorch and the model weights, so it takes a few minutes. The app waits for the database's health check before starting.
+
+3. Open <http://localhost:8000>.
+
+Useful commands:
+
+| Command | What it does |
+| --- | --- |
+| `docker compose logs -f app` | Follow the app's logs |
+| `docker compose ps` | Show the containers and their health |
+| `docker compose down` | Stop and remove the containers. Saved predictions are kept in the `pgdata` volume. |
+| `docker compose down -v` | Same, but also **deletes the database volume** and all saved predictions |
+
+### Image from GHCR (app only)
+
+CI publishes an image to the GitHub Container Registry on every push to `main`. You can run it without cloning the repo:
+
+```bash
+docker run --rm -p 8000:8000 ghcr.io/ethanh-roe/image-classifier:latest
+```
+
+This runs without a database, so classification works but `/history` reports that no database is configured.
+
+Available tags:
+
+- `latest`: the most recent build from `main`
+- `sha-<short commit hash>`: the build from one specific commit. Use this to run or roll back to an exact version. The available tags are listed on the repo's **Packages** page.
+
+### Development mode (auto-reload)
+
+To edit `app.py` or the files in `static/` and see changes without rebuilding, mount the project folder into the container and run uvicorn with `--reload`:
+
+```bash
+docker build -t classifier:dev .
+docker run --rm -p 8000:8000 -v "$PWD":/app classifier:dev \
+  uvicorn app:app --host 0.0.0.0 --reload
+```
+
+Run this from the project folder. Changes to `requirements.txt` or the `Dockerfile` still need a rebuild.
 
 ### Run the tests
 
-<!--
-- Commands to install the dev dependencies and run pytest locally.
--->
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt -r requirements-dev.txt
+pytest -v
+```
+
+The first `pip install` gets the CPU-only build of PyTorch, which is much smaller than the default GPU build. CI runs the same steps on every push and pull request.
+
+## Usage
+
+### Web page
+
+Open <http://localhost:8000>, choose an image and click **Classify**. The page shows:
+
+- a preview of the image you chose
+- the top 3 predicted labels, each with a probability bar
+- a table of previous uploads (when running with the database)
+
+Choosing a file that isn't an image shows an error instead.
+
+### Interactive API docs
+
+FastAPI generates interactive documentation at <http://localhost:8000/docs>. Open **POST /predict**, click **Try it out**, choose an image and click **Execute**.
+
+### From the command line
+
+Classify an image (a sample is included in `media/`):
+
+```bash
+curl -F "file=@media/dog.jpg" http://localhost:8000/predict
+```
+
+The response lists the top 3 labels with their probabilities, from 0 to 1. Example shape (your values will differ):
+
+```json
+{
+  "filename": "dog.jpg",
+  "predictions": [
+    {"label": "golden retriever", "probability": 0.8123},
+    {"label": "Labrador retriever", "probability": 0.0912},
+    {"label": "kuvasz", "probability": 0.0201}
+  ]
+}
+```
+
+See recent predictions, newest first:
+
+```bash
+curl http://localhost:8000/history
+```
+
+Check that the app is running:
+
+```bash
+curl http://localhost:8000/health
+```
+
+### Endpoints
+
+| Method | Path | Description |
+| --- | --- | --- |
+| `GET` | `/` | Web page for uploading and classifying images |
+| `POST` | `/predict` | Classify an uploaded image. Send it as multipart form data in a field named `file`. Returns the top 3 labels with probabilities. |
+| `GET` | `/history` | The 20 most recent predictions (top label only), newest first. Returns an empty list and a message when no database is configured. |
+| `GET` | `/health` | App status, the PyTorch version, and whether a database is configured |
+| `GET` | `/docs` | Interactive API documentation |
+
+### Errors
+
+| Status | When |
+| --- | --- |
+| `400` | The uploaded file isn't an image the app can open. The response's `detail` says `"Upload a JPEG or PNG image"`. |
+| `422` | The request is missing the `file` field, or the upload has no filename. FastAPI returns a list of validation errors in `detail`. |
 
 ## How CI works
 
@@ -46,7 +173,7 @@
 - Why scan before pushing, and why CRITICAL blocks the build while HIGH only reports?
 - How does the workflow log in to GHCR without a stored secret (GITHUB_TOKEN)?
 -->
-
+CI runs on pushes to main. It first runs the tests using pytest. It then builds the image locally before scanning for vulnerabilities. It fails the job and reports any vulnerabilities found. If no vulnerabilities are found it is pushed.
 ## What I learned
 
 <!--
