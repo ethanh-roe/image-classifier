@@ -25,7 +25,8 @@ RUN python -c "from torchvision.models import MobileNet_V3_Small_Weights, mobile
 RUN useradd appuser
 USER appuser
 WORKDIR /app
-# Adds appuser as owner and copys app.py
+# Adds appuser as owner and copys app.py and /static
 COPY --chown=appuser:appuser app.py .
+COPY --chown=appuser:appuser static/ ./static
 EXPOSE 8000
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
