@@ -2,19 +2,32 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Classifier</title>
 </head>
 <body>
-    <form action="/predict" method="POST" enctype="multipart/form-data">
-        <div>
-            <input type="file" name="file" />
-        </div>
-        <div>
-            <button>Upload</button>
-        </div>
+    <h1>Image Classifier</h1>
+
+    <form id="upload-form" action="/predict" method="POST" enctype="multipart/form-data">
+        <label for="file-input">Upload image</label>
+        <input id="file-input" type="file" name="file" accept="image/*" required>
+        <button id="submit-button" type="submit">Classify</button>
      </form>
-    
+
+     <img id="preview" class="hidden" alt="Preview of uploaded image:" width="240">
+
+     <p id="error" class="hidden" role="alert"></p>
+     
+     <div id="results">
+        <label for="first-meter"></label>
+        <meter id="first-meter" max="100"></meter>
+
+        <label for="second-meter"></label>
+        <meter id="second-meter" max="100"></meter>
+
+        <label for="third-meter"></label>
+        <meter id="third-meter" max="100"></meter>
+     </div>
+     <script src="/static/script.js"></script>
 </body>
 </html>
