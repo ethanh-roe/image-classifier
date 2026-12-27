@@ -12,8 +12,6 @@ const preview = document.getElementById("preview");
 const errorBox = document.getElementById("error");
 const results = document.getElementById("results");
 
-// index.html has no history section yet, so create one if it's missing.
-// (Adding <section id="history"></section> to the HTML yourself is cleaner.)
 let historyBox = document.getElementById("history");
 if (!historyBox) {
     historyBox = document.createElement("section");

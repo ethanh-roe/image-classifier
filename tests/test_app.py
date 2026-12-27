@@ -29,3 +29,8 @@ def test_predict_rejects_non_image():
 def test_predict_rejects_empty_file_name():
     response = client.post("/predict", files={"file": ("", b"", "text/plain")})
     assert response.status_code == 422
+
+def test_main_page_response():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "<title>Image Classifier</title>" in response.text #test for title in page

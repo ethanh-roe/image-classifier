@@ -1,5 +1,5 @@
 # image-classifier
-
+![alt text](image.png)
 [![CI](https://github.com/ethanh-roe/image-classifier/actions/workflows/ci.yaml/badge.svg)](https://github.com/ethanh-roe/image-classifier/actions/workflows/ci.yaml)
 
 <!-- One sentence: what this is and what it's built with. Write it for a hiring manager skimming for 10 seconds. -->
