@@ -21,14 +21,19 @@ model.eval()
 preprocess = weights.transforms()
 labels = weights.meta["categories"]
 
-DATABASE_URL = os.getenv("DATABASE_URL")
+
+def get_database_url():
+    return os.getenv("DATABASE_URL") or ""
+
 
 def save_prediction(filename: str | None, label: str, probability: float) -> None:
-    if not DATABASE_URL:
+    url = get_database_url() # Get url once at start of function to avoid mismatch
+    
+    if not url:
         return
     import psycopg
 
-    with psycopg.connect(DATABASE_URL) as conn:
+    with psycopg.connect(url) as conn:
         conn.execute(
             "CREATE TABLE IF NOT EXISTS predictions ("
             " id SERIAL PRIMARY KEY, filename TEXT, label TEXT,"
@@ -40,11 +45,9 @@ def save_prediction(filename: str | None, label: str, probability: float) -> Non
         )
 
 
-
-
 @app.get("/health")
 def health():
-    return {"status": "ok", "torch": torch.__version__, "database": bool(DATABASE_URL)}
+    return {"status": "ok", "torch": torch.__version__, "database": bool(get_database_url())}
 
 
 @app.post("/predict")
@@ -67,11 +70,13 @@ async def predict(file: UploadFile = File(...)):
 
 @app.get("/history")
 def history():
-    if not DATABASE_URL:
+    url = get_database_url() # Get url once at start of function to avoid mismatch
+
+    if not url:
         return {"detail": "No database configured", "predictions": []}
     import psycopg
 
-    with psycopg.connect(DATABASE_URL) as conn:
+    with psycopg.connect(url) as conn:
         rows = conn.execute(
             "SELECT filename, label, probability, created_at FROM predictions"
             " ORDER BY id DESC LIMIT 20"
@@ -82,6 +87,7 @@ def history():
             for f, l, p, c in rows
         ]
     }
+
 
 @app.get("/")
 async def homepage():
