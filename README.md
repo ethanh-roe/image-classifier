@@ -25,13 +25,19 @@ The functions for each endpoint are located in app.py
 ## Features
 
 ## Tech stack
+- **API:** Python, FastAPI
+- **Model:** PyTorch (MobileNetV3, pretrained)
+- **Database:** PostgreSQL
+- **Containers:** Docker, Docker Compose
+- **Testing:** pytest, Testcontainers
+- **CI/CD:** Github Actions, Trivy, GitHub Container Registry
 
 ## How to run it
 
 ### Prerequisites
 
 - [Docker](https://docs.docker.com/get-started/get-docker/) with Docker Compose v2 (included in Docker Desktop)
-- Python 3.12, only if you want to run the tests outside Docker
+- Python 3.12, onlt to run the tests
 
 ### With Docker Compose (app + PostgreSQL)
 
@@ -180,7 +186,8 @@ curl http://localhost:8000/health
 - Why scan before pushing, and why CRITICAL blocks the build while HIGH only reports?
 - How does the workflow log in to GHCR without a stored secret (GITHUB_TOKEN)?
 -->
-CI runs on pushes to main. It first runs the tests using pytest. It then builds the image locally before scanning for vulnerabilities. It fails the job and reports any vulnerabilities found. If no vulnerabilities are found it is pushed.
+Anytime a pull request is opened or updated the tests (found in /tests) are run automatically. When a pull request is merged into main it automatically runs the tests again, builds the image, scans the image and then publishes to the GitHub Container Registry if no fixable CRITICAL vulnerabilities are found. If the scan reports a CRITICAL vulnerability it fails the job. If the scan reports a HIGH vulnerability it reports it but does not stop the job. Failing on every HIGH vulnerability is unnecessary as the image may not use the package the vulnerability is from. Reporting them allows me to determine if a fix is necessary or not.
+
 ## What I learned
 
 <!--
