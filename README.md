@@ -1,10 +1,11 @@
 # image-classifier
-![alt text](image.png)
+
+![App Preview](media/image.png)
+
 [![CI](https://github.com/ethanh-roe/image-classifier/actions/workflows/ci.yaml/badge.svg)](https://github.com/ethanh-roe/image-classifier/actions/workflows/ci.yaml)
 
 <!-- One sentence: what this is and what it's built with. Write it for a hiring manager skimming for 10 seconds. -->
-image-classifier classifies images via http requests and is built with python
-and docker.
+A web app that classifies images, giving confidence levels for the three most likely classifications. Built with Python, FastAPI, PyTorch, PostgreSQL and containerized with Docker.
 
 ## What it does
 
@@ -14,10 +15,16 @@ and docker.
 - What's the model, and why a small one?
 - Where are predictions stored, and what happens when no database is configured?
 -->
-The endpoints are as follows:
-/predict: Classifies and image sent to /predict.
-/health: Prints status of torch database.
-/history: Prints history of images classified via /predict.
+The endpoints used by the app are defined below:
+- /predict: Receives image file via HTTP and uses a torch model to classify the image. It saves the prediction with the filename and the top label with its probability.
+- /health: Outputs the app's status, PyTorch version and whether a database is configured.
+- /history: Outputs the history of images classified via /predict stored in the database.
+
+The functions for each endpoint are located in app.py
+
+## Features
+
+## Tech stack
 
 ## How to run it
 
@@ -86,8 +93,8 @@ docker run --rm -p 8000:8000 -v "$PWD":/app classifier:dev \
 
 Run this from the project folder. Changes to `requirements.txt` or the `Dockerfile` still need a rebuild.
 
-### Run the tests
-
+### Run the tests (requires Docker)
+ 
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
@@ -96,7 +103,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest -v
 ```
 
-The first `pip install` gets the CPU-only build of PyTorch, which is much smaller than the default GPU build. CI runs the same steps on every push and pull request.
+The first `pip install` gets the CPU-only build of PyTorch, which is much smaller than the default GPU build. CI runs the same steps on every push to main and pull request.
 
 ## Usage
 
